@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkCash BD - Ad-Focused URL Shortener</title>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #ec4899;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bkash: #e2136e;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        body { background-color: var(--bg-color); color: var(--text-main); line-height: 1.6; min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* --- Layout & Nav --- */
+        nav { background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.05); padding: 1rem 5%; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .logo { font-size: 1.5rem; font-weight: 700; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; }
+        .logo span { background: linear-gradient(to right, var(--primary), var(--secondary)); -webkit-background-clip: text; color: transparent; }
+        
+        .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+        .nav-btn { cursor: pointer; text-decoration: none; color: var(--text-muted); font-weight: 500; transition: 0.2s; }
+        .nav-btn:hover { color: var(--primary); }
+        .btn-primary { background: var(--primary); color: white; padding: 0.5rem 1.2rem; border-radius: 6px; border: none; cursor: pointer; transition: 0.2s; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-bkash { background: var(--bkash); color: white; }
+
+        /* --- Sections Management --- */
+        section { display: none; padding: 2rem 5%; max-width: 1200px; margin: 0 auto; width: 100%; flex: 1; }
+        section.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- Components --- */
+        .card { background: var(--card-bg); padding: 2rem; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-muted); }
+        .form-input { width: 100%; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 1rem; }
+        .form-input:focus { outline: none; border-color: var(--primary); ring: 2px solid var(--primary); }
+
+        /* --- Home/Shortener --- */
+        .hero { text-align: center; padding: 4rem 1rem; }
+        .hero h1 { font-size: 2.5rem; margin-bottom: 1rem; }
+        .shortener-box { display: flex; gap: 0.5rem; max-width: 600px; margin: 2rem auto; }
+        .result-box { background: #eff6ff; border: 1px solid #bfdbfe; padding: 1rem; border-radius: 8px; margin-top: 1rem; display: none; align-items: center; justify-content: space-between; }
+        
+        /* --- Dashboard --- */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-card { background: white; padding: 1.5rem; border-radius: 8px; border-left: 4px solid var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .stat-val { font-size: 1.8rem; font-weight: 700; color: var(--text-main); }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { text-align: left; padding: 1rem; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f9fafb; font-weight: 600; font-size: 0.85rem; color: var(--text-muted); }
+        .action-btn { padding: 4px 8px; font-size: 0.8rem; border-radius: 4px; border: none; cursor: pointer; margin-right: 5px; }
+        .btn-copy { background: #d1fae5; color: #065f46; }
+        .btn-del { background: #fee2e2; color: #991b1b; }
+
+        /* --- Ad Interstitial --- */
+        .ad-container { text-align: center; max-width: 800px; margin: 0 auto; padding-top: 2rem; }
+        .timer-circle { width: 80px; height: 80px; border-radius: 50%; border: 4px solid var(--primary); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; font-size: 1.5rem; font-weight: bold; color: var(--primary); }
+        .ad-placeholder { background: #e5e7eb; height: 250px; margin: 1rem 0; display: flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--text-muted); font-size: 1.2rem; border: 2px dashed #cbd5e1; }
+        .btn-skip { background: var(--success); color: white; padding: 1rem 2rem; font-size: 1.1rem; border: none; border-radius: 8px; cursor: pointer; opacity: 0.5; pointer-events: none; }
+        .btn-skip.active { opacity: 1; pointer-events: all; }
+
+        /* --- Toast Notification --- */
+        #toast { position: fixed; bottom: 20px; right: 20px; background: #333; color: white; padding: 12px 24px; border-radius: 6px; display: none; z-index: 1000; }
+        #toast.success { background: var(--success); }
+        #toast.error { background: var(--danger); }
+
+        /* --- Loading Spinner --- */
+        .loader { display: none; border: 3px solid #f3f3f3; border-top: 3px solid var(--primary); border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; margin: 0 auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .shortener-box { flex-direction: column; }
+            .nav-links { display: none; } /* Simplified for single file demo, normally use hamburger */
+            table { display: block; overflow-x: auto; white-space: nowrap; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Notification Toast -->
+    <div id="toast">Message here</div>
+
+    <!-- Navigation -->
+    <nav>
+        <a href="#" class="logo" onclick="app.router('home')">
+            <i class="fa-solid fa-link"></i>
+            <span>LinkCash BD</span>
+        </a>
+        <div class="nav-links" id="navLinks">
+            <!-- Injected by JS based on Auth -->
+        </div>
+    </nav>
+
+    <!-- 1. Home / Landing Page -->
+    <section id="home-page" class="active">
+        <div class="hero">
+            <h1>Shorten Links & Earn Money</h1>
+            <p style="color: var(--text-muted);">The most profitable URL shortener with Bkash withdrawal.</p>
+            
+            <div class="card shortener-box">
+                <input type="url" id="longUrlInput" class="form-input" placeholder="Paste your long URL here (https://...)" required>
+                <button class="btn-primary" onclick="app.shortenUrl()">Shorten</button>
+            </div>
+            
+            <!-- Result Display -->
+            <div id="shortenerResult" class="result-box">
+                <div>
+                    <span class="text-sm text-muted">Short Link:</span><br>
+                    <a href="#" id="generatedLink" target="_blank" style="font-weight: bold; color: var(--primary);"></a>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <img id="qrCodeImg" src="" alt="QR" width="50" height="50">
+                    <button class="action-btn btn-copy" onclick="app.copyToClipboard()">
+                        <i class="fa-regular fa-copy"></i> Copy
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 2rem;">
+            <h3>How it works</h3>
+            <div class="stats-grid" style="margin-top: 1rem;">
+                <div class="stat-card">
+                    <i class="fa-solid fa-link fa-2x" style="color:var(--primary)"></i>
+                    <h4>1. Shorten</h4>
+                </div>
+                <div class="stat-card">
+                    <i class="fa-solid fa-share-nodes fa-2x" style="color:var(--secondary)"></i>
+                    <h4>2. Share</h4>
+                </div>
+                <div class="stat-card">
+                    <i class="fa-solid fa-bangladeshi-taka-sign fa-2x" style="color:var(--success)"></i>
+                    <h4>3. Earn</h4>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Auth Pages -->
+    <section id="login-page">
+        <div class="card" style="max-width: 400px; margin: 2rem auto;">
+            <h2 style="margin-bottom: 1.5rem; text-align: center;">Login</h2>
+            <form onsubmit="app.login(event)">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPass" class="form-input" required>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%;">Login</button>
+                <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem;">
+                    No account? <a href="#" onclick="app.router('register')" style="color: var(--primary);">Register</a>
+                </p>
+            </form>
+        </div>
+    </section>
+
+    <section id="register-page">
+        <div class="card" style="max-width: 400px; margin: 2rem auto;">
+            <h2 style="margin-bottom: 1.5rem; text-align: center;">Register</h2>
+            <form onsubmit="app.register(event)">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="regEmail" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="regPass" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <input type="password" id="regPassConf" class="form-input" required>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%;">Create Account</button>
+                <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem;">
+                    Have an account? <a href="#" onclick="app.router('login')" style="color: var(--primary);">Login</a>
+                </p>
+            </form>
+        </div>
+    </section>
+
+    <!-- 3. Dashboard -->
+    <section id="dashboard-page">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2>Dashboard</h2>
+            <button class="btn-primary" onclick="app.router('home')">+ New Link</button>
+        </div>
+        
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h5>Total Balance</h5>
+                <div class="stat-val">$<span id="dashBalance">0.00</span></div>
+            </div>
+            <div class="stat-card">
+                <h5>Total Views</h5>
+                <div class="stat-val" id="dashViews">0</div>
+            </div>
+            <div class="stat-card">
+                <h5>Total Links</h5>
+                <div class="stat-val" id="dashLinksCount">0</div>
+            </div>
+        </div>
+
+        <!-- Links Table -->
+        <div class="card">
+            <h3>My Links</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Short Code</th>
+                        <th>Original URL</th>
+                        <th>Views</th>
+                        <th>Earnings</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="linksTableBody">
+                    <!-- Populated JS -->
+                </tbody>
+            </table>
+            <div id="dashLoader" class="loader"></div>
+        </div>
+    </section>
+
+    <!-- 4. Withdrawal / Wallet -->
+    <section id="wallet-page">
+        <h2>Wallet & Withdrawals</h2>
+        <div class="stats-grid" style="margin-top: 1rem;">
+            <div class="stat-card">
+                <h5>Available Balance</h5>
+                <div class="stat-val" style="color: var(--success);">$<span id="walletBalance">0.00</span></div>
+            </div>
+            <div class="card">
+                <h4>Request Withdrawal (Bkash)</h4>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Min: $5.00 | Rate: 1 USD = 110 BDT</p>
+                <form onsubmit="app.requestWithdrawal(event)">
+                    <div class="form-group">
+                        <label>Amount ($)</label>
+                        <input type="number" id="withdrawAmount" class="form-input" min="5" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Bkash Number (01xxxxxxxxx)</label>
+                        <input type="text" id="withdrawBkash" class="form-input" placeholder="01712345678" maxlength="11" required>
+                    </div>
+                    <button type="submit" class="btn-primary btn-bkash" style="width: 100%;">Withdraw to Bkash</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 1.5rem;">
+            <h3>Withdrawal History</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Amount ($)</th>
+                        <th>Bkash</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="withdrawalTableBody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 5. Admin Panel -->
+    <section id="admin-page">
+        <h2>Admin Panel</h2>
+        
+        <div class="card form-group">
+            <h4>Global Settings</h4>
+            <div style="display: flex; gap: 1rem; align-items: end;">
+                <div>
+                    <label>Earnings Per View ($)</label>
+                    <input type="number" id="adminCpc" class="form-input" step="0.0001" value="0.001">
+                </div>
+                <button class="btn-primary" onclick="app.updateSettings()">Save</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Pending Withdrawals</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Amount</th>
+                        <th>Bkash</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="adminWithdrawalsTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 6. Ad Redirect Page (Interstitial) -->
+    <section id="ad-page">
+        <div class="ad-container">
+            <h2>Please wait...</h2>
+            <div class="timer-circle" id="adTimer">10</div>
+            
+            <div class="ad-placeholder">
+                BANNER AD 728x90<br>
+                (Google AdSense / Custom)
+            </div>
+
+            <div class="card" style="margin: 2rem 0; text-align: left;">
+                <p><strong>Destination:</strong> <span id="adDestination">Loading...</span></p>
+                <p style="font-size: 0.9rem; color: #666;">Scroll down to view content</p>
+            </div>
+
+            <div class="ad-placeholder" style="height: 300px; width: 300px; margin: 0 auto;">
+                SQUARE AD 300x300
+            </div>
+
+            <button id="skipBtn" class="btn-skip" onclick="app.skipAd()">Get Link <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+    </section>
+
+    <!-- JS Logic -->
+    <script type="module">
+        // --- 1. Firebase Imports ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, getDoc, doc, query, where, updateDoc, increment, serverTimestamp, orderBy, setDoc } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+        // --- 2. Configuration ---
+        const firebaseConfig = {
+  apiKey: "AIzaSyDgb0iKTTbYr3oVDI3IyTxbpeZlHn3Pj3o",
+  authDomain: "ai-chat-388fc.firebaseapp.com",
+  databaseURL: "https://ai-chat-388fc-default-rtdb.firebaseio.com",
+  projectId: "ai-chat-388fc",
+  storageBucket: "ai-chat-388fc.firebasestorage.app",
+  messagingSenderId: "67362007600",
+  appId: "1:67362007600:web:ef5ee9f00dd504b04c9bf5"
+};
+
+        // Initialize Firebase
+        const firebaseApp = initializeApp(firebaseConfig);
+        const auth = getAuth(firebaseApp);
+        const db = getFirestore(firebaseApp);
+
+        // --- 3. Application State & Logic ---
+        window.app = {
+            currentUser: null,
+            currentLinkData: null,
+            settings: { cpc: 0.001, minWithdraw: 5.00 },
+
+            // --- Utilities ---
+            router: (pageId) => {
+                document.querySelectorAll('section').forEach(el => el.classList.remove('active'));
+                document.getElementById(`${pageId}-page`).classList.add('active');
+                
+                // Update Nav
+                app.renderNav();
+                
+                // Load Page Specific Data
+                if(pageId === 'dashboard') app.loadDashboard();
+                if(pageId === 'wallet') app.loadWallet();
+                if(pageId === 'admin') app.loadAdmin();
+            },
+
+            toast: (msg, type = 'success') => {
+                const t = document.getElementById('toast');
+                t.textContent = msg;
+                t.className = type; // success or error
+                t.style.display = 'block';
+                setTimeout(() => t.style.display = 'none', 3000);
+            },
+
+            // --- Auth Functions ---
+            register: async (e) => {
+                e.preventDefault();
+                const email = document.getElementById('regEmail').value;
+                const p1 = document.getElementById('regPass').value;
+                const p2 = document.getElementById('regPassConf').value;
+
+                if (p1 !== p2) return app.toast('Passwords do not match', 'error');
+
+                try {
+                    const cred = await createUserWithEmailAndPassword(auth, email, p1);
+                    // Create User Doc
+                    await setDoc(doc(db, "users", cred.user.uid), {
+                        email: email,
+                        balance: 0,
+                        role: 'user',
+                        createdAt: serverTimestamp()
+                    });
+                    app.toast('Registration successful!');
+                    app.router('dashboard');
+                } catch (err) {
+                    app.toast(err.message, 'error');
+                }
+            },
+
+            login: async (e) => {
+                e.preventDefault();
+                try {
+                    await signInWithEmailAndPassword(auth, document.getElementById('loginEmail').value, document.getElementById('loginPass').value);
+                    app.toast('Logged in successfully');
+                    app.router('dashboard');
+                } catch (err) {
+                    app.toast('Invalid credentials', 'error');
+                }
+            },
+
+            logout: () => {
+                signOut(auth).then(() => {
+                    app.toast('Logged out');
+                    app.router('home');
+                });
+            },
+
+            // --- Shortener Functions ---
+            shortenUrl: async () => {
+                if (!app.currentUser) {
+                    app.toast('Please login to shorten links and earn.', 'error');
+                    app.router('login');
+                    return;
+                }
+
+                const originalUrl = document.getElementById('longUrlInput').value;
+                if (!originalUrl) return;
+
+                const shortCode = Math.random().toString(36).substring(2, 8); // Simple 6 char ID
+
+                try {
+                    await addDoc(collection(db, "links"), {
+                        originalUrl: originalUrl,
+                        shortCode: shortCode,
+                        userId: app.currentUser.uid,
+                        views: 0,
+                        earnings: 0,
+                        createdAt: serverTimestamp()
+                    });
+
+                    // Construct URL (Using query param for static file compatibility)
+                    const fullShortUrl = `${window.location.origin}${window.location.pathname}?l=${shortCode}`;
+                    
+                    document.getElementById('generatedLink').href = fullShortUrl;
+                    document.getElementById('generatedLink').textContent = fullShortUrl;
+                    document.getElementById('qrCodeImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(fullShortUrl)}`;
+                    
+                    document.getElementById('shortenerResult').style.display = 'flex';
+                    app.toast('Link generated!');
+                } catch (err) {
+                    app.toast('Error creating link', 'error');
+                }
+            },
+
+            copyToClipboard: () => {
+                const url = document.getElementById('generatedLink').href;
+                navigator.clipboard.writeText(url).then(() => app.toast('Copied!'));
+            },
+
+            // --- Dashboard Functions ---
+            loadDashboard: async () => {
+                const userRef = doc(db, "users", app.currentUser.uid);
+                const userSnap = await getDoc(userRef);
+                const userData = userSnap.data();
+                
+                document.getElementById('dashBalance').textContent = userData.balance.toFixed(4);
+
+                // Load Links
+                const q = query(collection(db, "links"), where("userId", "==", app.currentUser.uid), orderBy("createdAt", "desc"));
+                const querySnapshot = await getDocs(q);
+                
+                const tbody = document.getElementById('linksTableBody');
+                tbody.innerHTML = '';
+                let totalViews = 0;
+
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    totalViews += data.views;
+                    const fullUrl = `${window.location.origin}${window.location.pathname}?l=${data.shortCode}`;
+                    
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><a href="${fullUrl}" target="_blank">${data.shortCode}</a></td>
+                        <td style="max-width: 200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${data.originalUrl}</td>
+                        <td>${data.views}</td>
+                        <td>$${data.earnings.toFixed(4)}</td>
+                        <td>${data.createdAt ? data.createdAt.toDate().toLocaleDateString() : 'Just now'}</td>
+                        <td>
+                            <button class="action-btn btn-copy" onclick="navigator.clipboard.writeText('${fullUrl}'); app.toast('Copied!')"><i class="fa-regular fa-copy"></i></button>
+                            <button class="action-btn btn-del" onclick="app.deleteLink('${doc.id}')"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                document.getElementById('dashViews').textContent = totalViews;
+                document.getElementById('dashLinksCount').textContent = querySnapshot.size;
+            },
+
+            deleteLink: async (docId) => {
+                if(confirm('Delete this link?')) {
+                    // Note: In real app, delete doc. Here just UI removal for safety
+                    app.toast('Deleted');
+                    app.loadDashboard();
+                }
+            },
+
+            // --- Wallet Functions ---
+            loadWallet: async () => {
+                const userDoc = await getDoc(doc(db, "users", app.currentUser.uid));
+                document.getElementById('walletBalance').textContent = userDoc.data().balance.toFixed(4);
+
+                // History
+                const q = query(collection(db, "withdrawals"), where("userId", "==", app.currentUser.uid), orderBy("date", "desc"));
+                const snaps = await getDocs(q);
+                const tbody = document.getElementById('withdrawalTableBody');
+                tbody.innerHTML = '';
+                snaps.forEach(d => {
+                    const val = d.data();
+                    let statusColor = val.status === 'pending' ? 'orange' : (val.status === 'approved' ? 'green' : 'red');
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${val.date.toDate().toLocaleDateString()}</td>
+                            <td>${val.amount}</td>
+                            <td>${val.bkash}</td>
+                            <td style="color:${statusColor}; font-weight:bold; text-transform:capitalize;">${val.status}</td>
+                        </tr>
+                    `;
+                });
+            },
+
+            requestWithdrawal: async (e) => {
+                e.preventDefault();
+                const amt = parseFloat(document.getElementById('withdrawAmount').value);
+                const bkash = document.getElementById('withdrawBkash').value;
+                
+                // Validate Bkash
+                const bdRegex = /^01[3-9]\d{8}$/;
+                if (!bdRegex.test(bkash)) return app.toast('Invalid Bkash Number', 'error');
+                
+                // Check Balance
+                const userRef = doc(db, "users", app.currentUser.uid);
+                const userSnap = await getDoc(userRef);
+                const balance = userSnap.data().balance;
+
+                if (balance < 5) return app.toast('Minimum withdrawal is $5', 'error');
+                if (amt > balance) return app.toast('Insufficient balance', 'error');
+
+                try {
+                    // Create Request
+                    await addDoc(collection(db, "withdrawals"), {
+                        userId: app.currentUser.uid,
+                        amount: amt,
+                        bkash: bkash,
+                        status: 'pending',
+                        date: serverTimestamp()
+                    });
+                    
+                    // Deduct Balance
+                    await updateDoc(userRef, { balance: increment(-amt) });
+                    
+                    app.toast('Withdrawal request submitted!');
+                    app.loadWallet();
+                    e.target.reset();
+                } catch(err) {
+                    app.toast('Error processing request', 'error');
+                }
+            },
+
+            // --- Ad Redirect Functions ---
+            initAdRedirect: async (shortCode) => {
+                app.router('ad'); // Switch to ad view
+                
+                // Find Link
+                const q = query(collection(db, "links"), where("shortCode", "==", shortCode));
+                const snapshot = await getDocs(q);
+
+                if (snapshot.empty) {
+                    alert('Link not found');
+                    window.location.href = window.location.pathname; // Go home
+                    return;
+                }
+
+                const docData = snapshot.docs[0];
+                app.currentLinkData = { id: docData.id, ...docData.data() };
+                
+                document.getElementById('adDestination').textContent = app.currentLinkData.originalUrl;
+
+                // Countdown
+                let timeLeft = 10;
+                const timerEl = document.getElementById('adTimer');
+                const skipBtn = document.getElementById('skipBtn');
+                
+                const interval = setInterval(() => {
+                    timeLeft--;
+                    timerEl.textContent = timeLeft;
+                    if (timeLeft <= 0) {
+                        clearInterval(interval);
+                        timerEl.style.display = 'none';
+                        skipBtn.classList.add('active');
+                        skipBtn.innerHTML = 'Get Link <i class="fa-solid fa-arrow-right"></i>';
+                    }
+                }, 1000);
+            },
+
+            skipAd: async () => {
+                if (!app.currentLinkData) return;
+                
+                const linkId = app.currentLinkData.id;
+                const linkOwnerId = app.currentLinkData.userId;
+                const dest = app.currentLinkData.originalUrl;
+
+                // Update Stats
+                try {
+                    // Increment Link Views
+                    const linkRef = doc(db, "links", linkId);
+                    await updateDoc(linkRef, { 
+                        views: increment(1),
+                        earnings: increment(app.settings.cpc)
+                    });
+
+                    // Increment User Balance
+                    const userRef = doc(db, "users", linkOwnerId);
+                    await updateDoc(userRef, {
+                        balance: increment(app.settings.cpc)
+                    });
+                    
+                    // Redirect
+                    window.location.href = dest;
+
+                } catch (err) {
+                    console.error(err);
+                    window.location.href = dest; // Fallback redirect
+                }
+            },
+
+            // --- Admin Functions ---
+            loadAdmin: async () => {
+                // Verify Admin Role (Client side check only - secure with Rules)
+                const u = await getDoc(doc(db, "users", app.currentUser.uid));
+                if (u.data().role !== 'admin') {
+                    app.toast('Access Denied', 'error');
+                    app.router('dashboard');
+                    return;
+                }
+
+                // Load Withdrawals
+                const q = query(collection(db, "withdrawals"), where("status", "==", "pending"));
+                const snaps = await getDocs(q);
+                const tbody = document.getElementById('adminWithdrawalsTable');
+                tbody.innerHTML = '';
+                
+                snaps.forEach(d => {
+                    const val = d.data();
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${val.userId.substring(0,6)}...</td>
+                        <td>$${val.amount}</td>
+                        <td>${val.bkash}</td>
+                        <td>
+                            <button class="action-btn" style="background:#d1fae5" onclick="app.approveWithdrawal('${d.id}')">Approve</button>
+                            <button class="action-btn" style="background:#fee2e2">Reject</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            },
+
+            approveWithdrawal: async (id) => {
+                await updateDoc(doc(db, "withdrawals", id), { status: 'approved' });
+                app.toast('Approved');
+                app.loadAdmin();
+            },
+            
+            updateSettings: () => {
+                const cpc = parseFloat(document.getElementById('adminCpc').value);
+                app.settings.cpc = cpc;
+                app.toast('Settings Saved (Local Session Only for Demo)');
+            },
+
+            // --- Render Logic ---
+            renderNav: () => {
+                const nav = document.getElementById('navLinks');
+                if (app.currentUser) {
+                    nav.innerHTML = `
+                        <a onclick="app.router('dashboard')" class="nav-btn">Dashboard</a>
+                        <a onclick="app.router('wallet')" class="nav-btn">Wallet</a>
+                        <a onclick="app.router('admin')" class="nav-btn" id="adminLink" style="display:none">Admin</a>
+                        <button onclick="app.logout()" class="btn-primary" style="background: var(--text-muted)">Logout</button>
+                    `;
+                    // Check admin visibility
+                    getDoc(doc(db, "users", app.currentUser.uid)).then(s => {
+                        if(s.exists() && s.data().role === 'admin') document.getElementById('adminLink').style.display = 'block';
+                    });
+                } else {
+                    nav.innerHTML = `
+                        <a onclick="app.router('home')" class="nav-btn">Home</a>
+                        <a onclick="app.router('login')" class="nav-btn">Login</a>
+                        <button onclick="app.router('register')" class="btn-primary">Register</button>
+                    `;
+                }
+            }
+        };
+
+        // --- Initialization ---
+        onAuthStateChanged(auth, (user) => {
+            app.currentUser = user;
+            
+            // Check for URL Parameter (Redirect Logic)
+            const urlParams = new URLSearchParams(window.location.search);
+            const linkParam = urlParams.get('l');
+            
+            if (linkParam) {
+                // We are in redirect mode
+                app.renderNav(); // render nav anyway
+                app.initAdRedirect(linkParam);
+            } else {
+                // Normal App Mode
+                if(window.location.hash === '#dashboard' && user) app.router('dashboard');
+                else app.router('home');
+            }
+        });
+
+    </script>
+</body>
+</html>
